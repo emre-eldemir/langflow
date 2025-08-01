@@ -1,0 +1,40 @@
+# docker-compose.yml
+version: "3.9"
+
+services:
+  postgres:
+    image: postgres:15
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: langflow
+      POSTGRES_PASSWORD: changeme
+      POSTGRES_DB: langflow
+    volumes:
+      - langflow_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U langflow"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  langflow:
+    image: langflowai/langflow:latest
+    platform: linux/amd64          # Apple Silicon/M1 vs ARM64 üzerinde uyumluluk için emüle et. :contentReference[oaicite:2]{index=2}
+    depends_on:
+      postgres:
+        condition: service_started
+    restart: unless-stopped
+    ports:
+      - "7860:7860"
+    environment:
+      # Zorunlu değil ama genelde kullanılır:
+      - DATABASE_URL=postgresql://langflow:changeme@postgres:5432/langflow
+      - LANGFLOW_HOST=0.0.0.0
+      # LLM sağlayıcı anahtarlarını buraya ekleyebilirsin, örneğin:
+      # - OPENAI_API_KEY=your_openai_key_here
+    volumes:
+      - langflow_data:/app/.langflow
+
+volumes:
+  langflow_pgdata:
+  langflow_data:
